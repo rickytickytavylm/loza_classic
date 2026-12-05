@@ -7347,6 +7347,44 @@
     return null;
   }
 
+  const SOURCE_CODE_RE = /^[\p{L}\p{N}_-]{2,40}$/u;
+
+  function normalizeSourceCode(value) {
+    const code = String(value || '').trim().toLowerCase();
+    return SOURCE_CODE_RE.test(code) ? code : '';
+  }
+
+  // First tagged visit wins and is kept until the user signs in; the claim
+  // call then pins the code to the account server-side (idempotent).
+  function captureSourceFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = normalizeSourceCode(params.get('src') || params.get('ref'));
+      if (!code) return;
+      if (!localStorage.getItem('loza_src')) {
+        localStorage.setItem('loza_src', code);
+        try { sessionStorage.setItem('loza_src_visited', '1'); } catch { /* ignore */ }
+        API.trackSourceVisit(code).catch(() => {});
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function maybeClaimSource() {
+    try {
+      const code = localStorage.getItem('loza_src') || '';
+      if (!code || !API.getToken()) return;
+      if (sessionStorage.getItem('loza_src_claim') === code) return;
+      sessionStorage.setItem('loza_src_claim', code);
+      API.claimSource(code).catch(() => {
+        try { sessionStorage.removeItem('loza_src_claim'); } catch { /* ignore */ }
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
   function captureContentDeepLink() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -7872,6 +7910,7 @@
     window.addEventListener('orientationchange', syncCompactLayout);
     window.visualViewport?.addEventListener('resize', syncCompactLayout);
     captureContentDeepLink();
+    captureSourceFromUrl();
     const authReturn = captureAuthFromUrl();
     bindAuth();
     await Promise.race([
@@ -7919,7 +7958,10 @@
         bindVisibilityRefresh();
         bindPushDeepLinks();
         syncPushEndpoint();
-        if (isAuthorized() && state.user) syncPendingConsents();
+        if (isAuthorized() && state.user) {
+          syncPendingConsents();
+          maybeClaimSource();
+        }
         renderScreen();
         consumeContentDeepLink();
       })
@@ -7934,7 +7976,7 @@
       });
 
     if ('serviceWorker' in navigator) {
-      const version = window.LOZA_ASSET_VERSION || "139";
+      const version = window.LOZA_ASSET_VERSION || "140";
       navigator.serviceWorker.register(`./sw.js?v=${version}`, { scope: './', updateViaCache: 'none' })
         .then((reg) => {
           reg.update();

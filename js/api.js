@@ -113,6 +113,8 @@
       request('/me/consents', { method: 'PATCH', body: JSON.stringify(payload) }),
     logout: () => request('/auth/logout', { method: 'POST', body: '{}' }),
     deleteAccount: () => request('/me', { method: 'DELETE' }),
+    trackSourceVisit: (code) => request('/source/visit', { method: 'POST', body: JSON.stringify({ code }) }),
+    claimSource: (code) => request('/source/claim', { method: 'POST', body: JSON.stringify({ code }) }),
     publicConfig: () => request('/config/public'),
     content: () => request('/content', { timeout: 30000 }),
     feedComments: (postId) => request(`/feed/${postId}/comments`),
