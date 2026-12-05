@@ -5998,6 +5998,25 @@
     }).join('');
   }
 
+  async function openBlogByTitle(title) {
+    const t = String(title || '').trim();
+    setTab('feed');
+    try {
+      if (!state.blogLinkIndex) {
+        const lists = await Promise.all(['video', 'article', 'question'].map((kind) =>
+          API.blog(kind).then((d) => (d.items || []).map((p) => ({ id: p.id, kind: p.kind || kind, title: p.title }))).catch(() => [])));
+        state.blogLinkIndex = lists.flat();
+      }
+      const item = state.blogLinkIndex.find((p) => {
+        const pt = String(p.title || '').toLowerCase(), tt = t.toLowerCase();
+        return pt === tt || pt.includes(tt) || tt.includes(pt);
+      });
+      if (item) { await loadBlog(item.kind, item.id); return; }
+    } catch { /* fall through to the blog root */ }
+    if (blog.kind && blog.kind !== 'post') loadBlog(blog.kind).catch(() => {});
+    else renderScreen();
+  }
+
   function openAiRecommendation(type, title) {
     const norm = (s) => String(s || '')
       .toLowerCase()
@@ -6020,6 +6039,10 @@
       return;
     }
     if (/(чат|chat)/.test(type)) { setTab('chat'); return; }
+    if (/(блог|blog|статья|статьи|видео|вопрос)/.test(type)) {
+      openBlogByTitle(title);
+      return;
+    }
     if (/(раздел|section)/.test(type)) {
       setTab('media');
       const sec = state.librarySections.find(
@@ -7976,7 +7999,7 @@
       });
 
     if ('serviceWorker' in navigator) {
-      const version = window.LOZA_ASSET_VERSION || "140";
+      const version = window.LOZA_ASSET_VERSION || "141";
       navigator.serviceWorker.register(`./sw.js?v=${version}`, { scope: './', updateViaCache: 'none' })
         .then((reg) => {
           reg.update();
