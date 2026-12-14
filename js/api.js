@@ -123,8 +123,10 @@
     blogItem: (id) => request(`/blog/${encodeURIComponent(id)}`),
     likePost: (postId) =>
       request(`/feed/${postId}/like`, { method: 'POST', body: '{}' }),
-    addFeedComment: (postId, body) =>
-      request(`/feed/${postId}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+    addFeedComment: (postId, body, parentId) =>
+      request(`/feed/${postId}/comments`, { method: 'POST', body: JSON.stringify({ body, ...(parentId ? { parentId } : {}) }) }),
+    editFeedComment: (commentId, body) =>
+      request(`/feed/comments/${encodeURIComponent(commentId)}`, { method: 'PATCH', body: JSON.stringify({ body }) }),
     chatRooms: () => request(`/chat/rooms?guestId=${encodeURIComponent(getGuestId())}`),
     chatRoomMessages: (roomId, before, limit) => {
       const params = new URLSearchParams({ guestId: getGuestId() });

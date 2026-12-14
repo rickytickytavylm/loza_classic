@@ -1778,19 +1778,40 @@
     });
   }
 
+  function commentAuthorName(author, mine) {
+    if (mine) return 'Вы';
+    if (isTeamRole(author?.role)) return 'Лоза';
+    return author?.name || 'Участник клуба';
+  }
+
   function mapFeedComment(c) {
     const authorId = c.author?.id || c.authorId || '';
     const mine = Boolean(state.user?.id && authorId && authorId === state.user.id);
-    const role = c.author?.role;
-    const name = mine
-      ? 'Вы'
-      : (isTeamRole(role) ? 'Лоза' : (c.author?.name || c.author || 'Участник клуба'));
-    return { id: c.id, author: name, authorId, body: c.body };
+    const parentAuthor = c.parent?.author
+      ? commentAuthorName(c.parent.author, c.parent.author.id === state.user?.id)
+      : '';
+    return {
+      id: c.id,
+      author: commentAuthorName(c.author || { name: c.author }, mine),
+      authorId,
+      body: c.body,
+      avatarUrl: c.author?.avatarUrl || c.author?.yandexAvatarUrl || '',
+      parentId: c.parentId || null,
+      rootId: c.parentId || c.id,
+      parentAuthor,
+      editedAt: c.editedAt || null,
+      mine,
+    };
   }
 
-  function commentItemHtml(c) {
+  function commentItemHtml(c, isReply) {
     const name = c.author || 'Участник клуба';
-    return `<li class="comments-item"><div class="comments-item-avatar">${esc((name[0] || '?').toUpperCase())}</div><div class="comments-item-copy"><strong>${esc(name)}</strong><p>${esc(c.body)}</p></div></li>`;
+    const avatar = c.avatarUrl
+      ? `<img src="${esc(c.avatarUrl)}" alt="" loading="lazy"/>`
+      : esc((name[0] || '?').toUpperCase());
+    const replyTo = isReply && c.parentAuthor ? `<span class="comments-item-replyto">${esc(c.parentAuthor)}</span>` : '';
+    const edited = c.editedAt ? '<span class="comments-item-edited">(изменено)</span>' : '';
+    return `<li class="comments-item${isReply ? ' comments-item-reply' : ''}"><div class="comments-item-avatar">${avatar}</div><div class="comments-item-copy"><strong>${esc(name)}</strong>${replyTo}${edited}<p>${esc(c.body)}</p><div class="comments-item-actions"><button type="button" data-reply="${esc(c.rootId)}">Ответить</button>${c.mine ? `<button type="button" data-edit="${esc(c.id)}">Изменить</button>` : ''}</div></div></li>`;
   }
 
   function commentsSkeletonHtml() {
@@ -1802,9 +1823,21 @@
   }
 
   function renderCommentsBody(postId, loading) {
-    const list = (state.feedComments[postId] || []).map(commentItemHtml).join('');
+    const all = state.feedComments[postId] || [];
     if (loading) return commentsSkeletonHtml();
-    if (list) return `<ul class="comments-list">${list}</ul>`;
+    if (all.length) {
+      const roots = all.filter((c) => !c.parentId);
+      const repliesByRoot = {};
+      all.forEach((c) => {
+        if (c.parentId) (repliesByRoot[c.parentId] = repliesByRoot[c.parentId] || []).push(c);
+      });
+      let list = '';
+      roots.forEach((root) => {
+        list += commentItemHtml(root, false);
+        (repliesByRoot[root.id] || []).forEach((reply) => { list += commentItemHtml(reply, true); });
+      });
+      return `<ul class="comments-list">${list}</ul>`;
+    }
     return `<div class="comments-empty">${ic('messageCircle', 40, { strokeWidth: 1.5 })}<p>Пока нет комментариев</p><span>Будьте первым</span></div>`;
   }
 
@@ -1841,9 +1874,50 @@
         <div class="comments-sheet-handle"></div>
         <div class="comments-sheet-header"><span class="comments-sheet-title">Комментарии</span><button class="comments-sheet-close" type="button" id="modal-x">${ic('x', 20)}</button></div>
         <div class="comments-sheet-body" id="comments-body">${renderCommentsBody(postId, loading)}</div>
+        <div class="comments-context" id="comment-context" hidden><span id="comment-context-text"></span><button type="button" id="comment-context-cancel" aria-label="Отменить">${ic('x', 14)}</button></div>
         <form class="comments-sheet-input" id="comment-form"><input placeholder="Написать комментарий…" id="comment-draft" /><button type="submit" aria-label="Отправить комментарий">${ic('arrowUp', 18)}</button></form>
       </div></div>`;
     bindModalClose();
+
+    let replyTo = null;
+    let editing = null;
+    const findComment = (id) => (state.feedComments[postId] || []).find((c) => c.id === id);
+    function clearContext() {
+      replyTo = null;
+      editing = null;
+      const bar = $('#comment-context');
+      if (bar) bar.hidden = true;
+      const input = $('#comment-draft');
+      if (input) input.placeholder = 'Написать комментарий…';
+    }
+    function setContext(label) {
+      const bar = $('#comment-context');
+      const text = $('#comment-context-text');
+      const input = $('#comment-draft');
+      if (bar && text) { text.textContent = label; bar.hidden = false; }
+      if (input) input.placeholder = `${label}…`;
+    }
+    $('#comment-context-cancel').onclick = clearContext;
+    $('#comments-body').addEventListener('click', (e) => {
+      const replyBtn = e.target.closest('[data-reply]');
+      const editBtn = e.target.closest('[data-edit]');
+      if (replyBtn) {
+        replyTo = replyBtn.dataset.reply;
+        editing = null;
+        const root = findComment(replyTo);
+        setContext(`Ответить ${root ? root.author : ''}`.trim());
+        $('#comment-draft')?.focus();
+      } else if (editBtn) {
+        const target = findComment(editBtn.dataset.edit);
+        if (!target) return;
+        editing = target.id;
+        replyTo = null;
+        const input = $('#comment-draft');
+        if (input) input.value = target.body;
+        setContext('Изменить комментарий');
+        input?.focus();
+      }
+    });
 
     // Lock sheet height early so the body swap does not jump the modal.
     const sheet = $('.comments-sheet');
@@ -1865,12 +1939,33 @@
       const body = input.value.trim();
       if (!body) return;
       if (!state.feedComments[postId]) state.feedComments[postId] = [];
+      if (editing) {
+        const target = findComment(editing);
+        const editId = editing;
+        input.value = '';
+        clearContext();
+        if (target) { target.body = body; target.editedAt = new Date().toISOString(); }
+        refreshBody();
+        try {
+          const data = await API.editFeedComment(editId, body);
+          const real = data.comment ? mapFeedComment(data.comment) : null;
+          const idx = (state.feedComments[postId] || []).findIndex((c) => c.id === editId);
+          if (real && idx >= 0) state.feedComments[postId][idx] = real;
+          refreshBody();
+        } catch {
+          showAppToast('Комментарий не обновлён', { title: 'Лента', tone: 'warn' });
+          loadComments(postId).then(refreshBody);
+        }
+        return;
+      }
       const tempId = `l-${Date.now()}`;
-      state.feedComments[postId].push({ id: tempId, author: 'Вы', body });
+      state.feedComments[postId].push({ id: tempId, author: 'Вы', body, parentId: replyTo, rootId: replyTo || tempId });
       input.value = '';
+      const sentParentId = replyTo;
+      clearContext();
       refreshBody();
       try {
-        const data = await API.addFeedComment(postId, body);
+        const data = await API.addFeedComment(postId, body, sentParentId);
         const real = data.comment ? mapFeedComment(data.comment) : null;
         state.feedComments[postId] = (state.feedComments[postId] || []).filter((c) => c.id !== tempId);
         if (real && !(state.feedComments[postId] || []).some((c) => c.id === real.id)) {
