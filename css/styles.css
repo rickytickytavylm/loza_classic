@@ -83,7 +83,7 @@
   --radius-md: 18px;
   --topbar-height: 58px;
   --bottom-nav-height: 64px;
-  --festive-strip-height: 22px;
+  --festive-strip-height: 40px;
   --topbar-offset: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
 }
 
@@ -239,9 +239,9 @@ button {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -76px;
-  width: calc(100% + 152px);
-  --s: 38px; /* control the size */
+  left: -88px;
+  width: calc(100% + 176px);
+  --s: 44px; /* control the size */
   --_c: #0000, #fff 1deg 79deg, #0000 81deg;
   --g0: conic-gradient(from 140deg at 50% 87.5%, var(--_c));
   --g1: conic-gradient(from 140deg at 50% 81.25%, var(--_c));
@@ -260,7 +260,7 @@ button {
 
 @keyframes festive-strip-drift {
   to {
-    transform: translateX(-76px);
+    transform: translateX(-88px);
   }
 }
 
