@@ -660,6 +660,7 @@
     const app = $('#app');
     app.classList.toggle('immersive-ai', state.tab === 'ai');
     app.classList.toggle('immersive-chat', state.tab === 'chat' && state.chatView === 'thread');
+    app.classList.toggle('festive', state.tab === 'home' && isFestiveSeason());
   }
 
   function isFestiveSeason() {
@@ -1230,7 +1231,7 @@
         </footer>
       </article>`).join('');
 
-    return `${isFestiveSeason() ? '<div class="festive-strip" aria-hidden="true"></div>' : ''}<div class="stack">
+    return `<div class="stack">
       <section class="hero glass-panel">
         <div class="hero-copy">
           <div class="eyebrow">Психологический клуб для родителей</div>
@@ -8036,6 +8037,9 @@
     captureSourceFromUrl();
     const authReturn = captureAuthFromUrl();
     bindAuth();
+    $('#page-shell')?.addEventListener('scroll', (e) => {
+      $('#app')?.classList.toggle('strip-scrolled', e.currentTarget.scrollTop > 8);
+    }, { passive: true });
     await Promise.race([
       Promise.all([loadSession(), loadPublicConfig()]),
       new Promise((resolve) => window.setTimeout(resolve, 4000)),

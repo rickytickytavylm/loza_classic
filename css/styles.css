@@ -208,14 +208,36 @@ button {
   pointer-events: none;
 }
 
-/* Festive strip — first in-flow item on the home screen, scrolls away with content. Pattern: Uiverse csemszepp/nasty-snake-68, MIT. */
+/* Festive strip — child of the topbar, pinned to its bottom edge. Pattern: Uiverse csemszepp/nasty-snake-68, MIT. */
+.app.festive {
+  --topbar-offset: calc(var(--topbar-height) + var(--festive-strip-height) + env(safe-area-inset-top, 0px));
+}
+
+.app.festive.strip-scrolled {
+  --topbar-offset: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
+}
+
 .festive-strip {
-  position: relative;
-  height: var(--festive-strip-height);
-  margin: -10px calc(50% - 50vw) 0;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 0;
   overflow: hidden;
   pointer-events: none;
-  box-shadow: inset 0 -1px 0 rgba(var(--plum-rgb), 0.12);
+  transition: height 0.22s ease;
+}
+
+.app.festive .festive-strip {
+  height: var(--festive-strip-height);
+}
+
+.app.festive.strip-scrolled .festive-strip {
+  height: 0;
+}
+
+.shell {
+  transition: padding-top 0.22s ease;
 }
 
 .festive-strip::before {
