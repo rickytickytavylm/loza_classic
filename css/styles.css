@@ -83,6 +83,7 @@
   --radius-md: 18px;
   --topbar-height: 58px;
   --bottom-nav-height: 64px;
+  --festive-strip-height: 22px;
   --topbar-offset: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
 }
 
@@ -205,6 +206,80 @@ button {
   height: env(safe-area-inset-top, 0px);
   background: var(--bg);
   pointer-events: none;
+}
+
+/* Festive strip under the header (Dec–mid-Jan). Pattern: Uiverse csemszepp/nasty-snake-68, MIT. */
+.app.festive {
+  --topbar-offset: calc(var(--topbar-height) + var(--festive-strip-height) + env(safe-area-inset-top, 0px));
+}
+
+.festive-strip {
+  position: fixed;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 39;
+  display: none;
+  height: var(--festive-strip-height);
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 1px 0 rgba(var(--plum-rgb), 0.12);
+}
+
+.app.festive .festive-strip {
+  display: block;
+}
+
+.app.immersive-ai .festive-strip {
+  display: none;
+}
+
+.festive-strip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -76px;
+  width: calc(100% + 152px);
+  --s: 38px; /* control the size */
+  --_c: #0000, #fff 1deg 79deg, #0000 81deg;
+  --g0: conic-gradient(from 140deg at 50% 87.5%, var(--_c));
+  --g1: conic-gradient(from 140deg at 50% 81.25%, var(--_c));
+  --g2: conic-gradient(from 140deg at 50% 75%, var(--_c));
+  --g3: conic-gradient(at 10% 20%, #0000 75%, #fff 0);
+  background: var(--g0) 0 calc(var(--s) / -4),
+    var(--g0) var(--s) calc(3 * var(--s) / 4), var(--g1),
+    var(--g1) var(--s) var(--s), var(--g2) 0 calc(var(--s) / 4),
+    var(--g2) var(--s) calc(5 * var(--s) / 4),
+    var(--g3) calc(var(--s) / -10) var(--s),
+    var(--g3) calc(9 * var(--s) / 10) calc(2 * var(--s)),
+    repeating-conic-gradient(from 45deg, #a31e39 0 25%, #31570e 0 50%);
+  background-size: calc(2 * var(--s)) calc(2 * var(--s));
+  animation: festive-strip-drift 22s linear infinite;
+}
+
+@keyframes festive-strip-drift {
+  to {
+    transform: translateX(-76px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-strip::before {
+    animation: none;
+  }
+}
+
+@media (min-width: 981px) {
+  html:not(.is-compact) .app.immersive-ai.festive .festive-strip {
+    display: block;
+  }
+}
+
+@media (max-width: 980px) {
+  .app.immersive-chat .festive-strip {
+    display: none;
+  }
 }
 
 .topbar-back {

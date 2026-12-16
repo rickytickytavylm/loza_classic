@@ -660,6 +660,9 @@
     const app = $('#app');
     app.classList.toggle('immersive-ai', state.tab === 'ai');
     app.classList.toggle('immersive-chat', state.tab === 'chat' && state.chatView === 'thread');
+    const now = new Date();
+    const festive = state.tab === 'home' && (now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 14));
+    app.classList.toggle('festive', festive);
   }
 
   function pageShellModifier(tab = state.tab) {
