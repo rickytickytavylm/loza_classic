@@ -662,12 +662,6 @@
     const app = $('#app');
     app.classList.toggle('immersive-ai', state.tab === 'ai');
     app.classList.toggle('immersive-chat', state.tab === 'chat' && state.chatView === 'thread');
-    app.classList.toggle('festive', state.tab === 'home' && isFestiveSeason());
-  }
-
-  function isFestiveSeason() {
-    const now = new Date();
-    return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 14);
   }
 
   function pageShellModifier(tab = state.tab) {
@@ -8121,9 +8115,6 @@
     captureSourceFromUrl();
     const authReturn = captureAuthFromUrl();
     bindAuth();
-    $('#page-shell')?.addEventListener('scroll', (e) => {
-      $('#app')?.classList.toggle('strip-scrolled', e.currentTarget.scrollTop > 8);
-    }, { passive: true });
     await Promise.race([
       Promise.all([loadSession(), loadPublicConfig()]),
       new Promise((resolve) => window.setTimeout(resolve, 4000)),
