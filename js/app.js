@@ -1387,7 +1387,8 @@
     if (sessionsHost) {
       sessionsHost.innerHTML = `<p class="live-club-sessions-empty">Загружаю ближайшие даты…</p>`;
       API.liveClubSessions()
-        .then((sessions) => {
+        .then((data) => {
+          const sessions = Array.isArray(data) ? data : data?.sessions;
           state.liveClubSessions = Array.isArray(sessions) ? sessions : [];
           const firstFree = state.liveClubSessions.find((s) => s.freeSeats > 0);
           state.liveClubSessionId = firstFree ? firstFree.id : null;
