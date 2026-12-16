@@ -224,6 +224,20 @@ button {
   overflow: hidden;
   pointer-events: none;
   box-shadow: 0 1px 0 rgba(var(--plum-rgb), 0.12);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.app.festive.strip-hidden {
+  --topbar-offset: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
+}
+
+.app.festive.strip-hidden .festive-strip {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.shell {
+  transition: padding-top 0.25s ease;
 }
 
 .app.festive .festive-strip {

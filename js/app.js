@@ -8034,6 +8034,14 @@
     captureSourceFromUrl();
     const authReturn = captureAuthFromUrl();
     bindAuth();
+    const pageShell = $('#page-shell');
+    pageShell?.addEventListener('scroll', () => {
+      const app = $('#app');
+      if (!app?.classList.contains('festive')) return;
+      const y = pageShell.scrollTop;
+      if (y > 40) app.classList.add('strip-hidden');
+      else if (y < 12) app.classList.remove('strip-hidden');
+    }, { passive: true });
     await Promise.race([
       Promise.all([loadSession(), loadPublicConfig()]),
       new Promise((resolve) => window.setTimeout(resolve, 4000)),
