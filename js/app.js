@@ -662,6 +662,75 @@
     const app = $('#app');
     app.classList.toggle('immersive-ai', state.tab === 'ai');
     app.classList.toggle('immersive-chat', state.tab === 'chat' && state.chatView === 'thread');
+    syncSnow();
+  }
+
+  let snowCanvas = null;
+  let snowRAF = 0;
+
+  function isSnowSeason() {
+    const now = new Date();
+    return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 14);
+  }
+
+  function syncSnow() {
+    const want = state.tab === 'home'
+      && isSnowSeason()
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (want === Boolean(snowCanvas)) return;
+    if (want) startSnow(); else stopSnow();
+  }
+
+  function startSnow() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'snow-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    $('#app').appendChild(canvas);
+    snowCanvas = canvas;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let flakes = [];
+    const resize = () => {
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      const count = Math.min(90, Math.max(36, Math.round(window.innerWidth / 10)));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: (0.8 + Math.random() * 1.9) * dpr,
+        vy: (0.4 + Math.random() * 0.8) * dpr,
+        phase: Math.random() * Math.PI * 2,
+        swayAmp: (8 + Math.random() * 22) * dpr,
+        swaySpd: 0.4 + Math.random() * 0.8,
+      }));
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    let t = 0;
+    const tick = () => {
+      t += 0.016;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (const f of flakes) {
+        f.y += f.vy;
+        if (f.y > canvas.height + 4 * dpr) { f.y = -4 * dpr; f.x = Math.random() * canvas.width; }
+        const x = f.x + Math.sin(t * f.swaySpd + f.phase) * f.swayAmp;
+        ctx.beginPath();
+        ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      snowRAF = requestAnimationFrame(tick);
+    };
+    snowRAF = requestAnimationFrame(tick);
+    snowCanvas._cleanup = () => window.removeEventListener('resize', resize);
+  }
+
+  function stopSnow() {
+    cancelAnimationFrame(snowRAF);
+    snowRAF = 0;
+    snowCanvas?._cleanup?.();
+    snowCanvas?.remove();
+    snowCanvas = null;
   }
 
   function pageShellModifier(tab = state.tab) {
