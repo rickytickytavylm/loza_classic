@@ -118,6 +118,9 @@
     publicConfig: () => request('/config/public'),
     content: () => request('/content', { timeout: 30000 }),
     feedComments: (postId) => request(`/feed/${postId}/comments`),
+    liveClubSessions: () => request('/live-club/sessions'),
+    liveClubBook: (data) =>
+      request('/live-club/book', { method: 'POST', body: JSON.stringify(data) }),
     feed: () => request('/feed'),
     blog: (kind) => request(`/blog?kind=${encodeURIComponent(kind)}`),
     blogItem: (id) => request(`/blog/${encodeURIComponent(id)}`),

@@ -108,6 +108,8 @@
     feedPollTimer: null,
     mediaPollTimer: null,
     copyLockBound: false,
+    liveClubSessions: [],
+    liveClubSessionId: null,
     chatPollTick: 0,
     chatPollBusy: false,
     chatView: 'rooms',
@@ -1327,6 +1329,7 @@
             <a href="${mapsLink}" target="_blank" rel="noopener noreferrer">Открыть в Яндекс.Картах</a>
           </div>
         </section>
+        <div class="live-club-sessions" id="live-club-sessions"></div>
       </div>
       <div class="live-club-buybar" id="live-club-buybar">
         <button class="primary-button" type="button" data-live-club-buy>Купить место</button>
@@ -1344,13 +1347,86 @@
         renderScreen();
       };
     });
+    const sessionsHost = document.getElementById('live-club-sessions');
+    const buyButton = bar?.querySelector('[data-live-club-buy]');
+    const renderLiveClubSessions = () => {
+      const sessions = state.liveClubSessions || [];
+      if (sessionsHost) {
+        if (!sessions.length) {
+          sessionsHost.innerHTML = `<p class="live-club-sessions-empty">Ближайших дат нет — напишите нам, если хотите забронировать место.</p>`;
+        } else {
+          sessionsHost.innerHTML = `<h3 class="live-club-sessions-title">Выберите дату</h3>` +
+            sessions.map((s) => {
+              const d = new Date(s.startsAt);
+              const when = d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' }) +
+                ` · ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+              const free = s.freeSeats ?? s.free_seats ?? (s.capacity - s.takenSeats ?? '');
+              const left = typeof free === 'number' ? (free > 0 ? `осталось ${free} мест` : 'мест нет') : '';
+              const disabled = typeof free === 'number' && free <= 0;
+              const active = s.id === state.liveClubSessionId;
+              return `<button class="live-club-session${active ? ' live-club-session-active' : ''}" type="button" data-live-club-session="${s.id}" ${disabled ? 'disabled' : ''}>
+                <span class="live-club-session-when">${esc(when)}</span>
+                <span class="live-club-session-free">${esc(left)}</span>
+              </button>`;
+            }).join('');
+        }
+        $$('[data-live-club-session]', sessionsHost).forEach((chip) => {
+          chip.onclick = () => {
+            state.liveClubSessionId = chip.dataset.liveClubSession;
+            renderLiveClubSessions();
+          };
+        });
+      }
+      if (buyButton) {
+        const selected = sessions.find((s) => s.id === state.liveClubSessionId);
+        if (sessions.length) {
+          buyButton.textContent = selected
+            ? `Купить место на ${new Date(selected.startsAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`
+            : 'Выберите дату';
+          buyButton.disabled = !selected;
+        } else {
+          buyButton.textContent = 'Купить место';
+          buyButton.disabled = false;
+        }
+      }
+    };
+    if (sessionsHost) {
+      sessionsHost.innerHTML = `<p class="live-club-sessions-empty">Загружаю ближайшие даты…</p>`;
+      API.liveClubSessions()
+        .then((sessions) => {
+          state.liveClubSessions = Array.isArray(sessions) ? sessions : [];
+          const firstFree = state.liveClubSessions.find((s) => s.freeSeats > 0);
+          state.liveClubSessionId = firstFree ? firstFree.id : null;
+        })
+        .catch(() => { state.liveClubSessions = []; })
+        .finally(renderLiveClubSessions);
+    }
     $$('[data-live-club-buy]', bar || root).forEach((button) => {
-      button.onclick = () => {
+      button.onclick = async () => {
         const url = new URL('https://payform.ru/6lcQgWv/');
         const email = String(state.user?.email || '').trim();
         const phone = String(state.user?.phone || '').replace(/\D/g, '');
+        const name = String(state.user?.name || '').trim();
         if (email) url.searchParams.set('customer_email', email);
         if (phone) url.searchParams.set('customer_phone', phone);
+        if (name) url.searchParams.set('customer_extra', name);
+        const sessionId = state.liveClubSessionId;
+        if (sessionId) {
+          button.disabled = true;
+          try {
+            const result = await API.liveClubBook({ sessionId, email: email || undefined, phone: phone || undefined, name: name || undefined });
+            const seatId = result?.seat?.id || result?.id;
+            if (seatId) url.searchParams.set('urlParams[lc]', seatId);
+            const session = (state.liveClubSessions || []).find((s) => s.id === sessionId);
+            if (session) {
+              try { localStorage.setItem('live-club-booking', JSON.stringify({ sessionId, seatId, startsAt: session.startsAt })); } catch {}
+            }
+          } catch {
+            // без брони всё равно ведём на оплату — привяжем по контакту/времени
+          } finally {
+            button.disabled = false;
+          }
+        }
         window.location.assign(url.toString());
       };
     });
@@ -1358,12 +1434,20 @@
 
   function showLiveClubPaidNotice() {
     document.body.classList.add('paywall-open');
+    let bookedLine = '';
+    try {
+      const booking = JSON.parse(localStorage.getItem('live-club-booking') || 'null');
+      if (booking?.startsAt && new Date(booking.startsAt) > new Date()) {
+        const d = new Date(booking.startsAt);
+        bookedLine = `<p class="live-club-paid-date">Вы записаны на ${d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}, ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</p>`;
+      }
+    } catch {}
     $('#portal').innerHTML = `<div class="modal-backdrop paywall-backdrop live-club-paid-backdrop">
       <section class="paywall-modal glass-panel consent-modal" role="dialog" aria-modal="true" aria-labelledby="live-club-paid-title" onclick="event.stopPropagation()">
         <span class="paywall-kicker">Живой клуб</span>
         <h2 id="live-club-paid-title">Место оплачено</h2>
+        ${bookedLine}
         <p>Москва, 3-й Сыромятнический переулок, 3/9, строение 2.</p>
-        <p>По средам в 19:30 мск. Встреча длится 1,5 часа. Старт 7 октября.</p>
         <div class="club-intro-actions">
           <button type="button" class="primary-button" id="live-club-paid-map">Как пройти</button>
           <button type="button" class="paywall-later" id="live-club-paid-ok">Хорошо</button>

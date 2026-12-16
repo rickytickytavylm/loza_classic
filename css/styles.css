@@ -9121,6 +9121,63 @@ div.profile-avatar-wrap {
   box-shadow: 0 14px 34px rgba(43, 39, 53, 0.18);
 }
 
+.live-club-sessions {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 120px;
+}
+
+.live-club-sessions-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.live-club-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(43, 39, 53, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.live-club-session[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.live-club-session-active {
+  border-color: rgba(122, 63, 109, 0.75);
+  background: rgba(122, 63, 109, 0.08);
+}
+
+.live-club-session-when {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.live-club-session-free {
+  flex: none;
+  font-size: 13px;
+  color: rgba(43, 39, 53, 0.55);
+}
+
+.live-club-sessions-empty {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(43, 39, 53, 0.55);
+}
+
+.live-club-paid-date {
+  font-weight: 700;
+}
+
 @media (max-width: 980px), (max-device-width: 900px) {
   .live-club-buybar {
     bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 10px);
