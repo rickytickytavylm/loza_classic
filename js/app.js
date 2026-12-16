@@ -8038,9 +8038,7 @@
     pageShell?.addEventListener('scroll', () => {
       const app = $('#app');
       if (!app?.classList.contains('festive')) return;
-      const y = pageShell.scrollTop;
-      if (y > 40) app.classList.add('strip-hidden');
-      else if (y < 12) app.classList.remove('strip-hidden');
+      app.style.setProperty('--strip-shift', `${Math.min(pageShell.scrollTop, 40)}px`);
     }, { passive: true });
     await Promise.race([
       Promise.all([loadSession(), loadPublicConfig()]),

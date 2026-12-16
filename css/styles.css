@@ -210,7 +210,8 @@ button {
 
 /* Festive strip under the header (Dec–mid-Jan). Pattern: Uiverse csemszepp/nasty-snake-68, MIT. */
 .app.festive {
-  --topbar-offset: calc(var(--topbar-height) + var(--festive-strip-height) + env(safe-area-inset-top, 0px));
+  --strip-shift: 0px;
+  --topbar-offset: calc(var(--topbar-height) + var(--festive-strip-height) - var(--strip-shift) + env(safe-area-inset-top, 0px));
 }
 
 .festive-strip {
@@ -224,20 +225,8 @@ button {
   overflow: hidden;
   pointer-events: none;
   box-shadow: 0 1px 0 rgba(var(--plum-rgb), 0.12);
-  transition: transform 0.25s ease, opacity 0.25s ease;
-}
-
-.app.festive.strip-hidden {
-  --topbar-offset: calc(var(--topbar-height) + env(safe-area-inset-top, 0px));
-}
-
-.app.festive.strip-hidden .festive-strip {
-  transform: translateY(-100%);
-  opacity: 0;
-}
-
-.shell {
-  transition: padding-top 0.25s ease;
+  transform: translateY(calc(-1 * var(--strip-shift, 0px)));
+  will-change: transform;
 }
 
 .app.festive .festive-strip {
